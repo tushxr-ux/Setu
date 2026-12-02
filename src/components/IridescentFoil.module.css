@@ -1,0 +1,173 @@
+.surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse 82% 76% at 50% 50%, #ffffff 0%, #f6f8fd 62%, #ebf1fb 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+}
+
+.foil,
+.film,
+.pearl,
+.shine,
+.glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  transition: opacity 220ms ease;
+}
+
+/* Soften intensity in the card center so body text stays crisp while edges shimmer */
+.foil,
+.film,
+.shine {
+  -webkit-mask-image: radial-gradient(
+    ellipse 82% 78% at 50% 50%,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(0, 0, 0, 0.36) 54%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 82% 78% at 50% 50%,
+    rgba(0, 0, 0, 0.14) 0%,
+    rgba(0, 0, 0, 0.36) 54%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+/* Primary holographic thin-film gradient (cyan, lilac, rose, pale gold) */
+.foil {
+  z-index: 1;
+  opacity: 0.54;
+  background-image: linear-gradient(
+    125deg,
+    rgba(103, 232, 249, 0.45) 0%,
+    rgba(196, 181, 253, 0.48) 22%,
+    rgba(251, 207, 232, 0.44) 44%,
+    rgba(253, 230, 138, 0.42) 64%,
+    rgba(167, 243, 208, 0.44) 82%,
+    rgba(125, 211, 252, 0.48) 100%
+  );
+  background-size: 280% 280%;
+  background-position: var(--foil-shift) var(--foil-y-shift);
+}
+
+/* Fine diffraction interference lines + pointer chromatic aura */
+.film {
+  z-index: 1;
+  opacity: 0.32;
+  background-image:
+    repeating-linear-gradient(
+      118deg,
+      rgba(56, 189, 248, 0.16) 0px,
+      rgba(56, 189, 248, 0.16) 1.5px,
+      transparent 1.5px,
+      transparent 7px,
+      rgba(168, 85, 247, 0.14) 7px,
+      rgba(168, 85, 247, 0.14) 8.5px,
+      transparent 8.5px,
+      transparent 15px,
+      rgba(244, 114, 182, 0.12) 15px,
+      rgba(244, 114, 182, 0.12) 16.5px,
+      transparent 16.5px,
+      transparent 24px
+    ),
+    radial-gradient(
+      circle 250px at var(--pointer-x) var(--pointer-y),
+      rgba(56, 189, 248, 0.32),
+      rgba(192, 132, 252, 0.22) 42%,
+      rgba(251, 191, 36, 0.12) 68%,
+      transparent 85%
+    );
+  background-size: 160% 160%, 100% 100%;
+  background-position: calc(var(--foil-shift) * 0.5) var(--foil-y-shift), center;
+  mix-blend-mode: multiply;
+}
+
+/* Pearlescent nacre sheen counter-balanced against the pointer */
+.pearl {
+  z-index: 1;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(
+      ellipse 90% 75% at calc(100% - var(--pointer-x)) calc(100% - var(--pointer-y)),
+      rgba(255, 255, 255, 0.85),
+      rgba(224, 242, 254, 0.4) 45%,
+      transparent 78%
+    ),
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      transparent 48%,
+      rgba(224, 231, 255, 0.36) 100%
+    );
+}
+
+/* Sweeping diagonal specular light beam */
+.shine {
+  z-index: 3;
+  opacity: calc(var(--shine-opacity) * 0.62);
+  background-image: linear-gradient(
+    var(--shine-angle),
+    transparent 20%,
+    rgba(255, 255, 255, 0.2) 38%,
+    rgba(255, 255, 255, 0.68) 49%,
+    rgba(224, 242, 254, 0.6) 52%,
+    rgba(255, 255, 255, 0.2) 62%,
+    transparent 80%
+  );
+  background-size: 230% 230%;
+  background-position: calc(var(--foil-shift) * 1.1) var(--foil-y-shift);
+  mix-blend-mode: overlay;
+}
+
+/* Cursor-tracking radial glare hotspot */
+.glare {
+  z-index: 3;
+  opacity: 0.18;
+  background-image: radial-gradient(
+    circle 190px at var(--glare-x) var(--glare-y),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(186, 230, 253, 0.26) 38%,
+    rgba(221, 214, 254, 0.14) 58%,
+    transparent 76%
+  );
+}
+
+.surface:hover .foil {
+  opacity: 0.76;
+}
+
+.surface:hover .film {
+  opacity: 0.44;
+}
+
+.surface:hover .shine {
+  opacity: calc(var(--shine-opacity) * 0.9);
+}
+
+.surface:hover .glare {
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil,
+  .film,
+  .pearl,
+  .shine,
+  .glare {
+    transition: none;
+  }
+}

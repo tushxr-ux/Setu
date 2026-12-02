@@ -4,8 +4,8 @@ import { Navbar } from './components/Navbar';
 import { HeroBanner } from './components/HeroBanner';
 import { ChallengeCard } from './components/ChallengeCard';
 import { ChallengeDetailModal } from './components/ChallengeDetailModal';
+import { ChallengeApplyView } from './components/ChallengeApplyView';
 import { PostChallengeModal } from './components/PostChallengeModal';
-import { SubmitSolutionModal } from './components/SubmitSolutionModal';
 import { StudentDashboard } from './components/StudentDashboard';
 import { OrgDashboard } from './components/OrgDashboard';
 import { LeaderboardView } from './components/LeaderboardView';
@@ -40,7 +40,7 @@ const Toast: React.FC<{ message: string; type: 'success' | 'info' | 'warning'; o
 export default function App() {
   const {
     role, activeTab, setActiveTab, challenges, selectedChallenge, setSelectedChallenge,
-    isPostModalOpen, isSubmitModalOpen, setIsSubmitModalOpen,
+    applyingChallenge, isPostModalOpen,
     toastMessage, toastType, showToast,
   } = useApp();
 
@@ -80,7 +80,7 @@ export default function App() {
           <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="section-title">Open Challenges</h2>
+                <h2 className="section-title">Explore Challenges</h2>
                 <p className="section-subtitle">
                   {filteredChallenges.length} challenge{filteredChallenges.length !== 1 ? 's' : ''} found
                   {(selectedSector !== 'All' || selectedTrack !== 'All') && ` · Filtered`}
@@ -150,6 +150,12 @@ export default function App() {
       {activeTab === 'leaderboard' && <LeaderboardView />}
       {activeTab === 'hire-pipeline' && (role === 'company' || role === 'government') && <HirePipelineView />}
       {activeTab === 'admin-portal' && role === 'admin' && <AdminPortal />}
+      {activeTab === 'apply' && applyingChallenge && (
+        <ChallengeApplyView
+          challenge={applyingChallenge}
+          onBack={() => setActiveTab('explore')}
+        />
+      )}
 
       {/* Modals */}
       {isPostModalOpen && <PostChallengeModal />}
@@ -158,14 +164,6 @@ export default function App() {
         <ChallengeDetailModal
           challenge={selectedChallenge}
           onClose={() => setSelectedChallenge(null)}
-          onOpenSubmit={() => setIsSubmitModalOpen(true)}
-        />
-      )}
-
-      {isSubmitModalOpen && selectedChallenge && (
-        <SubmitSolutionModal
-          challenge={selectedChallenge}
-          onClose={() => setIsSubmitModalOpen(false)}
         />
       )}
 
@@ -179,8 +177,8 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div>
-              <span className="font-extrabold text-slate-900 text-sm">Setu</span>
-              <span className="ml-1.5 text-slate-600">— Bridging Civic Problems to Student Solutions</span>
+              <span className="font-extrabold text-slate-900 text-base">Setu</span>
+              <span className="ml-1.5 text-xs sm:text-sm text-slate-500">— Bridging Civic Problems to Student Solutions</span>
             </div>
 
             {/* Footer Navigation: Challenges, Leaders, Inbox, Talent */}

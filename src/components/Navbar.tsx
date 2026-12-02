@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
 import {
@@ -24,6 +24,25 @@ const SetuLogo: React.FC<{ className?: string }> = ({ className = '' }) => (
 export const Navbar: React.FC = () => {
   const { role, currentUser, switchRole, activeTab, setActiveTab, setIsPostModalOpen, submissions, hireInterests } = useApp();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (dropdownRef.current && e.target instanceof Node && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dropdownOpen]);
 
   const pendingReviews = submissions.filter(s => s.status === 'Pending Review').length;
   const activeHires = hireInterests.length;
@@ -96,7 +115,7 @@ export const Navbar: React.FC = () => {
           )}
 
           {/* Role Switcher */}
-          <div className="relative">
+          <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
               className="flex items-center space-x-1.5 sm:space-x-2 bg-white border border-slate-200 hover:border-blue-300 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm transition-colors shadow-sm"

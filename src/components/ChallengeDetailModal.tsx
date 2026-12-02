@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Challenge } from '../types';
 import { useApp } from '../context/AppContext';
-import { X, ShieldCheck, CheckCircle, Clock, Copy, Check, Users, ExternalLink, AlertCircle, Landmark, Building2 } from 'lucide-react';
+import { TactileButton } from './TactileButton';
+import { X, ShieldCheck, CheckCircle, Clock, Users, ExternalLink, AlertCircle, Landmark, Building2, ArrowRight } from 'lucide-react';
 
 interface ChallengeDetailModalProps {
   challenge: Challenge;
   onClose: () => void;
-  onOpenSubmit: () => void;
 }
 
-export const ChallengeDetailModal: React.FC<ChallengeDetailModalProps> = ({ challenge: ch, onClose, onOpenSubmit }) => {
-  const { role, submissions, setActiveTab } = useApp();
-  const [copied, setCopied] = useState(false);
+export const ChallengeDetailModal: React.FC<ChallengeDetailModalProps> = ({ challenge: ch, onClose }) => {
+  const { role, currentUser, registrations, submissions, setActiveTab, openApplyView } = useApp();
+
+  const isRegistered = registrations.some(
+    r => r.challengeId === ch.id && r.studentId === currentUser.id
+  );
 
   const chSubmissions = submissions.filter(s => s.challengeId === ch.id);
   const platformFee = ch.track === 'Private' ? Math.round(ch.rewardAmount * 0.07) : 0;
@@ -19,6 +22,7 @@ export const ChallengeDetailModal: React.FC<ChallengeDetailModalProps> = ({ chal
   const othersPayout = Math.round(ch.rewardAmount * 0.3);
 
   const daysLeft = Math.ceil((new Date(ch.deadline).getTime() - Date.now()) / 86400000);
+  const hasCashReward = ch.rewardType === 'cash' || ch.rewardType === 'hybrid';
 
   const PosterIcon = ch.posterType === 'government' ? Landmark : Building2;
 
@@ -76,13 +80,17 @@ export const ChallengeDetailModal: React.FC<ChallengeDetailModalProps> = ({ chal
 
             <div className="text-right border-t sm:border-t-0 sm:border-l border-white/20 sm:pl-5 pt-3 sm:pt-0">
               <div className="text-3xl font-black font-mono text-white">
-                ₹{ch.rewardAmount.toLocaleString('en-IN')}
+                {hasCashReward ? `₹${ch.rewardAmount.toLocaleString('en-IN')}` : 'Certificate'}
               </div>
-              <div className="text-xs text-sky-100 mt-1 space-y-0.5">
-                <div>Winner (70%): <span className="text-white font-bold">₹{winnerPayout.toLocaleString('en-IN')}</span></div>
-                <div>Other finishers (30%): <span className="text-white font-bold">₹{othersPayout.toLocaleString('en-IN')}</span></div>
-                {ch.track === 'Private' && <div>Platform fee (7%): ₹{platformFee.toLocaleString('en-IN')}</div>}
-              </div>
+              {hasCashReward ? (
+                <div className="text-xs text-sky-100 mt-1 space-y-0.5">
+                  <div>Winner (70%): <span className="text-white font-bold">₹{winnerPayout.toLocaleString('en-IN')}</span></div>
+                  <div>Other finishers (30%): <span className="text-white font-bold">₹{othersPayout.toLocaleString('en-IN')}</span></div>
+                  {ch.track === 'Private' && <div>Platform fee (7%): ₹{platformFee.toLocaleString('en-IN')}</div>}
+                </div>
+              ) : (
+                <div className="text-xs text-sky-100 mt-1">Verified Recognition & Portfolio Credential</div>
+              )}
             </div>
           </div>
 
@@ -196,13 +204,19 @@ export const ChallengeDetailModal: React.FC<ChallengeDetailModalProps> = ({ chal
         <div className="px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2">
           <button onClick={onClose} className="btn-ghost text-xs sm:text-sm">Close</button>
           {ch.status === 'Open' && role === 'student' ? (
-            <button
-              onClick={() => { onClose(); onOpenSubmit(); }}
-              className="btn-primary text-xs sm:text-sm py-2 px-3 sm:px-4"
+            <TactileButton
+              size="sm"
+              onClick={() => openApplyView(ch)}
             >
-              <span className="hidden sm:inline">Apply to Solve — ₹{winnerPayout.toLocaleString('en-IN')} winner payout</span>
-              <span className="sm:hidden">Apply (₹{winnerPayout.toLocaleString('en-IN')})</span>
-            </button>
+              <span>
+                {isRegistered
+                  ? 'Continue Submission'
+                  : hasCashReward
+                    ? `Apply & Register — ₹${winnerPayout.toLocaleString('en-IN')}`
+                    : 'Apply & Register'}
+              </span>
+              <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
+            </TactileButton>
           ) : ch.status !== 'Open' ? (
             <span className="text-xs text-slate-400 font-mono">Challenge {ch.status}</span>
           ) : (

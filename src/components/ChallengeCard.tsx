@@ -1,6 +1,8 @@
-import React from 'react';
-import { Challenge } from '../types';
+import React, { useState } from 'react';
+import { Challenge, ChallengeSector } from '../types';
 import { ShieldCheck, Clock, CheckCircle2, ArrowRight, Users, Smartphone, Globe, Cpu, Landmark, Building2 } from 'lucide-react';
+import { CoinStack } from './3d/CoinStack';
+import { IridescentFoil } from './IridescentFoil';
 
 interface ChallengeCardProps {
   challenge: Challenge;
@@ -27,6 +29,19 @@ const SECTOR_COLORS: Record<string, string> = {
   'Other':            'bg-slate-100 text-slate-600',
 };
 
+const SECTOR_GLOW_RGB: Record<ChallengeSector, string> = {
+  'Infrastructure':     '100, 116, 139',
+  'Healthcare':         '239, 68, 68',
+  'Agriculture':        '34, 197, 94',
+  'Fintech':            '99, 102, 241',
+  'Environment':        '20, 184, 166',
+  'Smart Cities':       '6, 182, 212',
+  'Education':          '234, 179, 8',
+  'Governance':         '59, 130, 246',
+  'Water & Sanitation': '14, 165, 233',
+  'Other':              '100, 116, 139',
+};
+
 const DEV_TYPE_ICON = {
   web:    Globe,
   mobile: Smartphone,
@@ -35,6 +50,8 @@ const DEV_TYPE_ICON = {
 };
 
 export const ChallengeCard: React.FC<ChallengeCardProps> = ({ challenge: ch, onSelect }) => {
+  const [isHovered, setIsHovered] = useState(false);
+
   const daysLeft = () => {
     const diff = new Date(ch.deadline).getTime() - Date.now();
     const days = Math.ceil(diff / 86400000);
@@ -47,6 +64,23 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({ challenge: ch, onS
   const { label: daysLabel, urgent } = daysLeft();
   const DevIcon = DEV_TYPE_ICON[ch.requiresDevType] || CheckCircle2;
   const PosterIcon = ch.posterType === 'government' ? Landmark : Building2;
+  const glowRgb = SECTOR_GLOW_RGB[ch.sector] ?? SECTOR_GLOW_RGB.Other;
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const card = e.currentTarget;
+    if (window.matchMedia('(hover: none)').matches) return;
+    const rect = card.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    const rx = (-py * 12).toFixed(2);
+    const ry = (px * 12).toFixed(2);
+    card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
+  };
+
+  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
+    setIsHovered(false);
+    e.currentTarget.style.transform = '';
+  };
 
   const statusDot = () => {
     switch (ch.status) {
@@ -58,10 +92,20 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({ challenge: ch, onS
     }
   };
 
+  const hasCashReward = ch.rewardType === 'cash' || ch.rewardType === 'hybrid';
+
   return (
-    <div
+    <IridescentFoil
       onClick={() => onSelect(ch)}
-      className="group bg-white border border-slate-200 hover:border-blue-300 rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col overflow-hidden"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        boxShadow: isHovered
+          ? `0 16px 34px -8px rgba(${glowRgb}, 0.36), 0 4px 12px -2px rgba(${glowRgb}, 0.2)`
+          : `0 2px 10px -3px rgba(${glowRgb}, 0.14), 0 1px 3px 0 rgba(0, 0, 0, 0.05)`,
+      }}
+      className="group border border-slate-200/90 hover:border-blue-300 rounded-2xl transition-[transform,box-shadow,border-color] duration-150 ease-out cursor-pointer flex flex-col overflow-hidden will-change-transform"
     >
       {/* Track stripe */}
       <div className={`h-1 w-full ${ch.track === 'Public' ? 'bg-gradient-to-r from-blue-700 to-sky-400' : 'bg-gradient-to-r from-indigo-600 to-purple-500'}`} />
@@ -125,31 +169,44 @@ export const ChallengeCard: React.FC<ChallengeCardProps> = ({ challenge: ch, onS
         </div>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-          <div>
-            <div className="text-lg font-extrabold text-blue-700 font-mono">
-              {ch.rewardType === 'cash' || ch.rewardType === 'hybrid'
-                ? `₹${ch.rewardAmount.toLocaleString('en-IN')}`
-                : 'Certificate'}
-            </div>
-            <div className="flex items-center space-x-1 mt-0.5">
-              <ShieldCheck className="w-3 h-3 text-green-600" />
-              <span className="text-[10px] text-green-700 font-bold">Escrow Locked</span>
+        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-2 min-w-0">
+            {hasCashReward && <CoinStack amount={ch.rewardAmount} hovered={isHovered} />}
+            <div>
+              <div className="text-base sm:text-lg font-extrabold text-blue-700 font-mono whitespace-nowrap">
+                {hasCashReward
+                  ? `₹${ch.rewardAmount.toLocaleString('en-IN')}`
+                  : 'Certificate'}
+              </div>
+              <div className="flex items-center space-x-1 mt-0.5">
+                <ShieldCheck className="w-3 h-3 text-green-600 shrink-0" />
+                <span className="text-[10px] text-green-700 font-bold whitespace-nowrap">
+                  {hasCashReward ? 'Escrow Locked' : 'Verified Recognition'}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center space-x-3 text-xs text-slate-600 font-medium">
+          <div className="flex items-center space-x-2 sm:space-x-3 text-xs text-slate-600 font-medium shrink-0">
+            {ch.requiresDevType !== 'any' && (
+              <span className="hidden sm:inline-flex items-center space-x-1 text-[11px] text-slate-500 uppercase font-semibold">
+                <DevIcon className="w-3.5 h-3.5" />
+                <span>{ch.requiresDevType}</span>
+              </span>
+            )}
             <span className="flex items-center space-x-1">
               <Users className="w-3.5 h-3.5 text-slate-500" />
-              <span>{ch.teamsCount} team{ch.teamsCount !== 1 ? 's' : ''}</span>
+              <span>{ch.teamsCount}<span className="hidden sm:inline"> team{ch.teamsCount !== 1 ? 's' : ''}</span></span>
             </span>
-            <span className="flex items-center space-x-1 text-blue-700 font-bold group-hover:translate-x-0.5 transition-transform">
-              <span>View</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+            <span
+              aria-label="View challenge"
+              className="flex items-center text-blue-700 group-hover:translate-x-0.5 transition-transform"
+            >
+              <ArrowRight className="w-4 h-4" />
             </span>
           </div>
         </div>
       </div>
-    </div>
+    </IridescentFoil>
   );
 };

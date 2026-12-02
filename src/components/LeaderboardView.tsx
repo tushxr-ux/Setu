@@ -44,11 +44,13 @@ export const LeaderboardView: React.FC = () => {
 
       {/* Top 3 Podium */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-3xl mx-auto">
-        {LEADERBOARD_STUDENTS.slice(0, 3).map(student => (
-          <div key={student.name} className={`bg-white border rounded-3xl p-6 flex flex-col items-center text-center shadow-card ${
-            student.rank === 1 ? 'border-amber-300 ring-2 ring-amber-200 md:-translate-y-2' :
-            student.rank === 2 ? 'border-slate-200' : 'border-slate-200'
-          }`}>
+        {LEADERBOARD_STUDENTS.slice(0, 3).map(student => {
+          const podiumStyle =
+            student.rank === 1 ? 'border-amber-300 ring-2 ring-amber-200 md:order-2 md:-translate-y-3' :
+            student.rank === 2 ? 'border-slate-300 ring-1 ring-slate-200 md:order-1' :
+            'border-amber-700/30 ring-1 ring-amber-600/15 md:order-3';
+          return (
+          <div key={student.name} className={`bg-white border rounded-3xl p-6 flex flex-col items-center text-center shadow-card ${podiumStyle}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs mb-3 ${rankStyle(student.rank)}`}>
               #{student.rank}
             </div>
@@ -70,7 +72,8 @@ export const LeaderboardView: React.FC = () => {
               </span>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Full Table */}
@@ -89,7 +92,13 @@ export const LeaderboardView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map(student => (
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 px-5 text-center text-sm text-slate-500 font-medium">
+                    No solvers match "{search}".
+                  </td>
+                </tr>
+              ) : filtered.map(student => (
                 <tr key={student.name} className="hover:bg-slate-50 transition-colors">
                   <td className="py-4 px-5">
                     <span className={`w-7 h-7 rounded-full inline-flex items-center justify-center text-xs font-bold ${rankStyle(student.rank)}`}>

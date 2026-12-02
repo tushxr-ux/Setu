@@ -1,5 +1,7 @@
 import { Challenge, Submission, User, EscrowTransaction, HireInterest, Dispute } from '../types';
 
+const daysFromNow = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
+
 export const INITIAL_STUDENT_USER: User = {
   id: 'usr_student_1',
   name: 'Rahul Sharma',
@@ -76,7 +78,7 @@ export const INITIAL_CHALLENGES: Challenge[] = [
     rewardType: 'hybrid',
     escrowStatus: 'Funded',
     escrowTxnId: 'GOV_ESC_JH_2026_00112',
-    deadline: '2026-10-20T23:59:59Z',
+    deadline: daysFromNow(3),
     createdAt: '2026-09-10T10:00:00Z',
     locationScope: 'State',
     locationState: 'Jharkhand',
@@ -112,7 +114,7 @@ export const INITIAL_CHALLENGES: Challenge[] = [
     rewardType: 'cash',
     escrowStatus: 'Funded',
     escrowTxnId: 'PRIV_ESC_RF_2026_00089',
-    deadline: '2026-10-28T18:00:00Z',
+    deadline: daysFromNow(12),
     createdAt: '2026-09-15T14:30:00Z',
     locationScope: 'National',
     status: 'Open',
@@ -145,7 +147,7 @@ export const INITIAL_CHALLENGES: Challenge[] = [
     rewardType: 'hybrid',
     escrowStatus: 'Funded',
     escrowTxnId: 'GOV_ESC_JH_2026_00145',
-    deadline: '2026-11-05T23:59:59Z',
+    deadline: daysFromNow(18),
     createdAt: '2026-09-18T09:15:00Z',
     locationScope: 'State',
     locationState: 'Jharkhand',
@@ -179,7 +181,7 @@ export const INITIAL_CHALLENGES: Challenge[] = [
     rewardType: 'cash',
     escrowStatus: 'Funded',
     escrowTxnId: 'PRIV_ESC_GT_2026_00034',
-    deadline: '2026-11-10T23:59:59Z',
+    deadline: daysFromNow(24),
     createdAt: '2026-09-20T11:00:00Z',
     locationScope: 'National',
     status: 'Open',
@@ -212,7 +214,7 @@ export const INITIAL_CHALLENGES: Challenge[] = [
     rewardType: 'hybrid',
     escrowStatus: 'Funded',
     escrowTxnId: 'GOV_ESC_RNC_2026_00078',
-    deadline: '2026-11-15T18:00:00Z',
+    deadline: daysFromNow(29),
     createdAt: '2026-09-22T08:00:00Z',
     locationScope: 'State',
     locationState: 'Jharkhand',
@@ -246,7 +248,7 @@ export const INITIAL_CHALLENGES: Challenge[] = [
     rewardType: 'hybrid',
     escrowStatus: 'Funded',
     escrowTxnId: 'GOV_ESC_HB_2026_00092',
-    deadline: '2026-10-25T20:00:00Z',
+    deadline: daysFromNow(7),
     createdAt: '2026-09-17T07:00:00Z',
     locationScope: 'National',
     status: 'In Progress',
@@ -409,7 +411,20 @@ export const INITIAL_HIRE_INTERESTS: HireInterest[] = [
   },
 ];
 
-export const INITIAL_DISPUTES: Dispute[] = [];
+export const INITIAL_DISPUTES: Dispute[] = [
+  {
+    id: 'disp_1',
+    submissionId: 'sub_2',
+    challengeId: 'ch_1',
+    challengeTitle: 'Real-Time Pothole Detection & Reporting System for District Roads',
+    studentName: 'Sneha Gupta (CivicBuild BITS)',
+    orgName: 'Dept. of IT, Jharkhand',
+    reason: 'Team claims GPS sub-division routing was submitted in branch `routing-v2` prior to deadline and requests re-evaluation before winner payout lock.',
+    evidence: 'https://github.com/civicbuild/pothole-reporter/pull/14',
+    status: 'Open',
+    raisedAt: daysFromNow(-1),
+  },
+];
 
 export const LEADERBOARD_STUDENTS = [
   {

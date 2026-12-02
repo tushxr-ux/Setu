@@ -167,10 +167,10 @@ export const OrgDashboard: React.FC = () => {
                       className="btn-ghost text-xs px-2.5 py-1.5 font-semibold">
                       <Github className="w-3.5 h-3.5" /><span>Code</span><ExternalLink className="w-3 h-3" />
                     </a>
-                    {activeSub.demoUrl && (
-                      <a href={activeSub.demoUrl} target="_blank" rel="noopener noreferrer"
+                    {(activeSub.videoUrl || activeSub.demoUrl) && (
+                      <a href={activeSub.videoUrl || activeSub.demoUrl} target="_blank" rel="noopener noreferrer"
                         className="btn-ghost text-xs px-2.5 py-1.5 font-semibold">
-                        <Video className="w-3.5 h-3.5" /><span>Demo</span>
+                        <Video className="w-3.5 h-3.5" /><span>Video / Demo</span>
                       </a>
                     )}
                   </div>
@@ -228,6 +228,20 @@ export const OrgDashboard: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Product Screenshots */}
+                {activeSub.images && activeSub.images.length > 0 && (
+                  <div className="mx-5 mb-5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2">Application Screenshots</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {activeSub.images.map((src, i) => (
+                        <a key={i} href={src} target="_blank" rel="noopener noreferrer" className="block rounded-xl overflow-hidden border border-slate-200">
+                          <img src={src} alt={`Screenshot ${i + 1}`} className="w-full h-24 object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Actions */}
                 {activeSub.status === 'Pending Review' && (
                   <div className="px-4 sm:px-5 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100">
@@ -267,8 +281,8 @@ export const OrgDashboard: React.FC = () => {
 
       {/* Reject Modal */}
       {isRejecting && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+        <div className="modal-overlay" onClick={() => setIsRejecting(false)}>
+          <div className="modal-panel p-6 max-w-md w-full space-y-4 rounded-2xl" onClick={e => e.stopPropagation()}>
             <h3 className="font-bold text-slate-900">Rejection Feedback</h3>
             <p className="text-xs text-slate-500">Let {activeSub?.teamName} know why their solution did not meet the criteria.</p>
             <textarea rows={3} value={rejectFeedback} onChange={e => setRejectFeedback(e.target.value)}
@@ -287,8 +301,8 @@ export const OrgDashboard: React.FC = () => {
 
       {/* Hire Modal */}
       {isHireOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+        <div className="modal-overlay" onClick={() => setIsHireOpen(false)}>
+          <div className="modal-panel p-6 max-w-md w-full space-y-4 rounded-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center space-x-2.5">
               <div className="p-2 rounded-xl bg-teal-50 text-teal-600"><UserCheck className="w-5 h-5" /></div>
               <div>

@@ -1,13 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import {
-  User, UserRole, Challenge, Submission, EscrowTransaction, HireInterest, Dispute, HireStatus,
+  User, UserRole, Challenge, ChallengeRegistration, Submission, EscrowTransaction, HireInterest, Dispute, HireStatus,
 } from '../types';
 import {
   INITIAL_STUDENT_USER, INITIAL_GOV_USER, INITIAL_COMPANY_USER, INITIAL_ADMIN_USER,
   INITIAL_CHALLENGES, INITIAL_SUBMISSIONS, INITIAL_ESCROW_TRANSACTIONS,
   INITIAL_HIRE_INTERESTS, INITIAL_DISPUTES,
 } from '../data/mockData';
+
+interface SubmitSolutionPayload {
+  challengeId: string;
+  teamName: string;
+  memberCount?: number;
+  githubUrl: string;
+  prUrl?: string;
+  writeup: string;
+  demoUrl?: string;
+  videoUrl?: string;
+  images?: string[];
+  milestones?: { title: string; completed: boolean }[];
+}
 
 interface AppContextType {
   role: UserRole;
@@ -16,21 +29,20 @@ interface AppContextType {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   challenges: Challenge[];
+  registrations: ChallengeRegistration[];
   submissions: Submission[];
   escrowTransactions: EscrowTransaction[];
   hireInterests: HireInterest[];
   disputes: Dispute[];
   selectedChallenge: Challenge | null;
   setSelectedChallenge: (ch: Challenge | null) => void;
+  applyingChallenge: Challenge | null;
+  openApplyView: (ch: Challenge) => void;
   isPostModalOpen: boolean;
   setIsPostModalOpen: (open: boolean) => void;
-  isSubmitModalOpen: boolean;
-  setIsSubmitModalOpen: (open: boolean) => void;
   postChallenge: (data: Partial<Challenge>) => void;
-  submitSolution: (data: {
-    challengeId: string; teamName: string; githubUrl: string;
-    prUrl?: string; writeup: string; demoUrl?: string;
-  }) => void;
+  registerForChallenge: (data: Omit<ChallengeRegistration, 'id' | 'studentId' | 'registeredAt'>) => void;
+  submitSolution: (data: SubmitSolutionPayload) => void;
   reviewSubmission: (submissionId: string, decision: 'Accepted' | 'Rejected', feedback?: string) => void;
   markHireInterested: (sub: Submission, roleOffered: string, compensationRange: string, notes: string) => void;
   updateHireStatus: (hireId: string, status: HireStatus) => void;
@@ -43,18 +55,36 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+function getApplyParam(): string | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('apply');
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [role, setRole] = useState<UserRole>(() => (localStorage.getItem('setu_role') as UserRole) || 'student');
-  const [activeTab, setActiveTab] = useState<string>('explore');
+  const [applyingChallengeId, setApplyingChallengeId] = useState<string | null>(() => getApplyParam());
+  const [activeTab, setActiveTabState] = useState<string>(() => (getApplyParam() ? 'apply' : 'explore'));
   const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(null);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'info' | 'warning'>('success');
 
   const [challenges, setChallenges] = useState<Challenge[]>(() => {
     const s = localStorage.getItem('setu_challenges');
-    return s ? JSON.parse(s) : INITIAL_CHALLENGES;
+    if (!s) return INITIAL_CHALLENGES;
+    const parsed: Challenge[] = JSON.parse(s);
+    const seedById = new Map(INITIAL_CHALLENGES.map(c => [c.id, c]));
+    return parsed.map(ch => {
+      const fresh = seedById.get(ch.id);
+      if (fresh && new Date(ch.deadline).getTime() < Date.now()) {
+        return { ...ch, deadline: fresh.deadline };
+      }
+      return ch;
+    });
+  });
+  const [registrations, setRegistrations] = useState<ChallengeRegistration[]>(() => {
+    const s = localStorage.getItem('setu_registrations');
+    return s ? JSON.parse(s) : [];
   });
   const [submissions, setSubmissions] = useState<Submission[]>(() => {
     const s = localStorage.getItem('setu_submissions');
@@ -70,7 +100,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
   const [disputes, setDisputes] = useState<Dispute[]>(() => {
     const s = localStorage.getItem('setu_disputes');
-    return s ? JSON.parse(s) : INITIAL_DISPUTES;
+    if (!s) return INITIAL_DISPUTES;
+    const parsed: Dispute[] = JSON.parse(s);
+    if (parsed.length === 0 && localStorage.getItem('setu_seed_v2') !== '1') {
+      localStorage.setItem('setu_seed_v2', '1');
+      return INITIAL_DISPUTES;
+    }
+    return parsed;
   });
   const [studentUser, setStudentUser] = useState<User>(() => {
     const s = localStorage.getItem('setu_student');
@@ -82,11 +118,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => { localStorage.setItem('setu_role', role); }, [role]);
   useEffect(() => { localStorage.setItem('setu_challenges', JSON.stringify(challenges)); }, [challenges]);
+  useEffect(() => { localStorage.setItem('setu_registrations', JSON.stringify(registrations)); }, [registrations]);
   useEffect(() => { localStorage.setItem('setu_submissions', JSON.stringify(submissions)); }, [submissions]);
   useEffect(() => { localStorage.setItem('setu_escrow', JSON.stringify(escrowTransactions)); }, [escrowTransactions]);
   useEffect(() => { localStorage.setItem('setu_hires', JSON.stringify(hireInterests)); }, [hireInterests]);
   useEffect(() => { localStorage.setItem('setu_disputes', JSON.stringify(disputes)); }, [disputes]);
   useEffect(() => { localStorage.setItem('setu_student', JSON.stringify(studentUser)); }, [studentUser]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const applyId = getApplyParam();
+      setApplyingChallengeId(applyId);
+      setActiveTabState(applyId ? 'apply' : 'explore');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    if (tab !== 'apply') {
+      setApplyingChallengeId(null);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('apply')) {
+        url.searchParams.delete('apply');
+        window.history.replaceState({}, '', url);
+      }
+    }
+  };
+
+  const openApplyView = (ch: Challenge) => {
+    setSelectedChallenge(null);
+    setApplyingChallengeId(ch.id);
+    setActiveTabState('apply');
+    const url = new URL(window.location.href);
+    url.searchParams.set('apply', ch.id);
+    window.history.pushState({}, '', url);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const applyingChallenge = applyingChallengeId
+    ? challenges.find(c => c.id === applyingChallengeId) ?? null
+    : null;
 
   const showToast = (msg: string, type: 'success' | 'info' | 'warning' = 'success') => {
     setToastMessage(msg);
@@ -167,10 +240,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Challenge posted & ₹${reward.toLocaleString('en-IN')} locked in Escrow!`);
   };
 
-  const submitSolution = (data: {
-    challengeId: string; teamName: string; githubUrl: string;
-    prUrl?: string; writeup: string; demoUrl?: string;
-  }) => {
+  const registerForChallenge = (data: Omit<ChallengeRegistration, 'id' | 'studentId' | 'registeredAt'>) => {
+    const existing = registrations.find(
+      r => r.challengeId === data.challengeId && r.studentId === studentUser.id
+    );
+    if (existing) {
+      setRegistrations(prev => prev.map(r => (r.id === existing.id ? { ...r, ...data } : r)));
+      showToast('Team registration updated!', 'info');
+      return;
+    }
+
+    const reg: ChallengeRegistration = {
+      id: `reg_${Date.now().toString(36)}`,
+      studentId: studentUser.id,
+      registeredAt: new Date().toISOString(),
+      ...data,
+    };
+    setRegistrations(prev => [reg, ...prev]);
+    setChallenges(prev => prev.map(c =>
+      c.id === data.challengeId ? { ...c, teamsCount: c.teamsCount + 1 } : c
+    ));
+    showToast('Registration confirmed! Submit your GitHub link & media before the deadline.');
+  };
+
+  const submitSolution = (data: SubmitSolutionPayload) => {
     const ch = challenges.find(c => c.id === data.challengeId);
     const isSus = data.writeup.length < 50;
     const score = isSus ? 72 + Math.random() * 20 : +(Math.random() * 7 + 1.5).toFixed(1);
@@ -186,11 +279,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       leadStudentAvatar: studentUser.avatar,
       leadStudentCollege: studentUser.college || 'Your University',
       leadStudentRating: studentUser.rating || 1500,
-      memberCount: 1,
+      memberCount: data.memberCount || 1,
       githubUrl: data.githubUrl,
       prUrl: data.prUrl,
       writeup: data.writeup,
-      demoUrl: data.demoUrl,
+      demoUrl: data.demoUrl || data.videoUrl,
+      videoUrl: data.videoUrl || data.demoUrl,
+      images: data.images,
+      milestones: data.milestones,
       status: 'Pending Review',
       submittedAt: new Date().toISOString(),
       plagiarismScore: score,
@@ -201,7 +297,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setChallenges(prev => prev.map(c =>
       c.id === data.challengeId ? { ...c, submissionsCount: c.submissionsCount + 1 } : c
     ));
-    setIsSubmitModalOpen(false);
     showToast(
       flagged
         ? `Submitted! Warning: ${score.toFixed(1)}% similarity flagged for admin review.`
@@ -302,11 +397,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <AppContext.Provider value={{
       role, currentUser, switchRole, activeTab, setActiveTab,
-      challenges, submissions, escrowTransactions, hireInterests, disputes,
+      challenges, registrations, submissions, escrowTransactions, hireInterests, disputes,
       selectedChallenge, setSelectedChallenge,
+      applyingChallenge, openApplyView,
       isPostModalOpen, setIsPostModalOpen,
-      isSubmitModalOpen, setIsSubmitModalOpen,
-      postChallenge, submitSolution, reviewSubmission,
+      postChallenge, registerForChallenge, submitSolution, reviewSubmission,
       markHireInterested, updateHireStatus, resolveDispute, withdrawWallet,
       toastMessage, showToast, toastType,
     }}>

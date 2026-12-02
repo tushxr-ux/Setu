@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Challenge } from '../types';
+import { Challenge, CHALLENGE_SECTORS } from '../types';
 import { X, Lock, Plus, Trash2, Info, ShieldCheck } from 'lucide-react';
 
 export const PostChallengeModal: React.FC = () => {
@@ -99,7 +99,7 @@ export const PostChallengeModal: React.FC = () => {
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Sector</label>
               <select value={sector} onChange={e => setSector(e.target.value as Challenge['sector'])} className="form-select">
-                {['Water & Sanitation', 'Healthcare', 'Agriculture', 'Education', 'Infrastructure', 'Environment', 'Fintech', 'Governance', 'Smart Cities', 'Other'].map(s => (
+                {CHALLENGE_SECTORS.map(s => (
                   <option key={s}>{s}</option>
                 ))}
               </select>

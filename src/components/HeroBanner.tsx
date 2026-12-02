@@ -1,7 +1,9 @@
-import React from 'react';
-import { Search, ShieldCheck, CheckCircle2, Users, Zap, Award, Building2, Landmark } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, ShieldCheck, CheckCircle2, Users, Zap, Award } from 'lucide-react';
+import { CHALLENGE_SECTORS } from '../types';
+import { HeroScene } from './3d/HeroScene';
 
-const SECTOR_TAGS = ['All', 'Infrastructure', 'Healthcare', 'Agriculture', 'Fintech', 'Environment', 'Smart Cities', 'Education', 'Governance'];
+const SECTOR_TAGS = ['All', ...CHALLENGE_SECTORS] as const;
 
 interface HeroBannerProps {
   searchQuery: string;
@@ -20,11 +22,16 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   selectedDifficulty, setSelectedDifficulty,
   selectedTrack, setSelectedTrack,
 }) => {
+  const [heroEl, setHeroEl] = useState<HTMLDivElement | null>(null);
+
   return (
     <div className="relative overflow-hidden">
       {/* Navy gradient hero */}
-      <div className="bg-gradient-to-br from-slate-950 via-blue-950 to-blue-900 hero-gradient py-14 md:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div ref={setHeroEl} className="relative bg-gradient-to-br from-slate-950 via-blue-950 to-blue-900 hero-gradient py-10 md:py-14">
+        <div className="absolute inset-0 pointer-events-none opacity-25 md:opacity-60">
+          {heroEl && <HeroScene eventSource={heroEl} />}
+        </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* Top eyebrow */}
           <div className="flex justify-center mb-5">

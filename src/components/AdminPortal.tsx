@@ -3,10 +3,9 @@ import { useApp } from '../context/AppContext';
 import { ShieldCheck, AlertTriangle, CheckCircle2, Users, TrendingUp, Flag, Scale } from 'lucide-react';
 
 export const AdminPortal: React.FC = () => {
-  const { challenges, submissions, escrowTransactions, disputes, resolveDispute } = useApp();
+  const { challenges, submissions, escrowTransactions, disputes, resolveDispute, reviewSubmission, showToast } = useApp();
 
   const [activeSection, setActiveSection] = useState<'overview' | 'submissions' | 'disputes' | 'escrow'>('overview');
-  const [selectedDispute, setSelectedDispute] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [resolution, setResolution] = useState<'Resolved - Student Paid' | 'Resolved - Org Refunded'>('Resolved - Student Paid');
 
@@ -156,9 +155,24 @@ export const AdminPortal: React.FC = () => {
                     <div className="text-[10px] text-red-400 font-bold uppercase">Similarity</div>
                   </div>
                 </div>
-                <div className="mt-3 flex gap-2">
-                  <button className="btn-secondary text-xs">Investigate</button>
-                  <button className="text-xs text-red-600 border border-red-200 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 font-semibold">Flag for Manual Review</button>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a
+                    href={sub.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary text-xs"
+                  >
+                    Inspect Repo
+                  </a>
+                  <button
+                    onClick={() => {
+                      reviewSubmission(sub.id, 'Rejected', 'Flagged for high similarity during admin audit.');
+                      showToast(`Rejected ${sub.teamName} for similarity review.`, 'warning');
+                    }}
+                    className="text-xs text-red-600 border border-red-200 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 font-semibold"
+                  >
+                    Reject Flagged
+                  </button>
                 </div>
               </div>
             ))

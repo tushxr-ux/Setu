@@ -15,7 +15,7 @@ export const HirePipelineView: React.FC = () => {
   const { hireInterests, updateHireStatus, currentUser } = useApp();
   const [selectedStage, setSelectedStage] = useState<HireStatus>('Shortlisted');
 
-  const orgHires = hireInterests.filter(h => h.orgId === currentUser.id || true); // show all in demo
+  const orgHires = hireInterests; // demo shows seeded pipeline across personas
 
   const byStage = HIRE_STAGES.reduce((acc, stage) => {
     acc[stage] = orgHires.filter(h => h.status === stage);

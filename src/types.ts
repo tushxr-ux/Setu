@@ -32,17 +32,20 @@ export type ChallengeDifficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Ex
 export type ChallengeStatus = 'Open' | 'In Progress' | 'Under Review' | 'Solved' | 'Closed';
 export type EscrowStatus = 'Funded' | 'Released' | 'Refunded';
 export type ChallengeTrack = 'Public' | 'Private';
-export type ChallengeSector =
-  | 'Water & Sanitation'
-  | 'Healthcare'
-  | 'Agriculture'
-  | 'Education'
-  | 'Infrastructure'
-  | 'Environment'
-  | 'Fintech'
-  | 'Governance'
-  | 'Smart Cities'
-  | 'Other';
+export const CHALLENGE_SECTORS = [
+  'Infrastructure',
+  'Healthcare',
+  'Agriculture',
+  'Fintech',
+  'Environment',
+  'Smart Cities',
+  'Education',
+  'Governance',
+  'Water & Sanitation',
+  'Other',
+] as const;
+
+export type ChallengeSector = (typeof CHALLENGE_SECTORS)[number];
 
 export interface Challenge {
   id: string;
@@ -78,6 +81,21 @@ export interface Challenge {
   };
 }
 
+export interface ChallengeRegistration {
+  id: string;
+  challengeId: string;
+  studentId: string;
+  teamName: string;
+  leadName: string;
+  leadEmail: string;
+  college: string;
+  phone: string;
+  memberCount: number;
+  members: string[];
+  techStack: string;
+  registeredAt: string;
+}
+
 export type SubmissionStatus = 'Pending Review' | 'Accepted' | 'Rejected' | 'Disputed';
 
 export interface Submission {
@@ -95,6 +113,8 @@ export interface Submission {
   prUrl?: string;
   writeup: string;
   demoUrl?: string;
+  videoUrl?: string;
+  images?: string[];
   status: SubmissionStatus;
   submittedAt: string;
   reviewedAt?: string;
