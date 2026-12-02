@@ -27,7 +27,7 @@ export const ChallengeDetailModal: React.FC<ChallengeDetailModalProps> = ({ chal
   const PosterIcon = ch.posterType === 'government' ? Landmark : Building2;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div data-lenis-prevent className="modal-overlay" onClick={onClose}>
       <div className="modal-panel max-w-4xl w-full my-auto sm:my-6 rounded-2xl sm:rounded-3xl" onClick={e => e.stopPropagation()}>
 
         {/* Header */}

@@ -1,60 +1,53 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import React, { Component, type ErrorInfo, type ReactNode, useEffect, useState } from 'react';
 import * as THREE from 'three';
+import { ShaderGradient, ShaderGradientCanvas } from '@shadergradient/react';
+import { useReducedMotion } from 'motion/react';
 
-interface HeroSceneProps {
-  eventSource: HTMLElement;
+// @shadergradient/react targets older Three.js shader chunk names removed in three@0.187.
+const LEGACY_SHADER_CHUNKS = [
+  'uv2_pars_fragment',
+  'uv2_pars_vertex',
+  'uv2_vertex',
+  'cube_uv_reflection_fragment',
+  'encodings_fragment',
+  'transmissionmap_pars_fragment',
+  'transmissionmap_fragment',
+] as const;
+
+const missingChunkPatch: Record<string, string> = {};
+for (const chunkName of LEGACY_SHADER_CHUNKS) {
+  if (!(chunkName in THREE.ShaderChunk)) {
+    missingChunkPatch[chunkName] = '';
+  }
+}
+if (Object.keys(missingChunkPatch).length > 0) {
+  Object.assign(THREE.ShaderChunk, missingChunkPatch);
 }
 
-const Particles: React.FC<{ count: number; isMobile: boolean }> = ({ count, isMobile }) => {
-  const pointsRef = useRef<THREE.Points>(null);
+class ShaderErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
 
-  const positions = useMemo(() => {
-    const data = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const angle = i * 2.3999632;
-      const radius = 1.8 + ((i * 73) % 100) / 28;
-      data[i * 3] = Math.cos(angle) * radius * 1.7;
-      data[i * 3 + 1] = (((i * 47) % 100) / 100 - 0.5) * 4.8;
-      data[i * 3 + 2] = -1.5 + (((i * 31) % 100) / 100) * 3;
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Gracefully fall back to the underlying CSS hero gradient if WebGL fails.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return null;
     }
-    return data;
-  }, [count]);
+    return this.props.children;
+  }
+}
 
-  useFrame((_, dt) => {
-    if (pointsRef.current) {
-      pointsRef.current.rotation.y += dt * 0.03;
-    }
-  });
-
-  return (
-    <points ref={pointsRef} key={count}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" count={count} array={positions} itemSize={3} />
-      </bufferGeometry>
-      <pointsMaterial
-        color="#7dd3fc"
-        size={isMobile ? 0.06 : 0.045}
-        transparent
-        opacity={isMobile ? 0.45 : 0.7}
-        sizeAttenuation
-        depthWrite={false}
-      />
-    </points>
-  );
-};
-
-const CameraRig: React.FC<{ isMobile: boolean }> = ({ isMobile }) => {
-  useFrame((state) => {
-    if (isMobile) return;
-    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, state.pointer.x * 0.35, 0.05);
-    state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, state.pointer.y * 0.2, 0.05);
-    state.camera.lookAt(0, 0, 0);
-  });
-  return null;
-};
-
-export const HeroScene: React.FC<HeroSceneProps> = ({ eventSource }) => {
+export const HeroScene: React.FC = () => {
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? !window.matchMedia('(min-width: 768px)').matches : false
   );
@@ -68,29 +61,45 @@ export const HeroScene: React.FC<HeroSceneProps> = ({ eventSource }) => {
   }, []);
 
   return (
-    <Canvas
-      key={isMobile ? 'mobile' : 'desktop'}
-      dpr={isMobile ? 1 : [1, 1.5]}
-      camera={{ position: [0, 0, 6], fov: 45 }}
-      gl={{ alpha: true, antialias: !isMobile }}
-      style={{ background: 'transparent' }}
-      eventSource={eventSource}
-      onCreated={(state) => {
-        state.setEvents({
-          compute: (event, rootState) => {
-            const rect = rootState.gl.domElement.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
-            rootState.pointer.set(
-              ((event.clientX - rect.left) / rect.width) * 2 - 1,
-              -((event.clientY - rect.top) / rect.height) * 2 + 1
-            );
-            rootState.raycaster.setFromCamera(rootState.pointer, rootState.camera);
-          },
-        });
-      }}
-    >
-      <CameraRig isMobile={isMobile} />
-      <Particles count={isMobile ? 24 : 90} isMobile={isMobile} />
-    </Canvas>
+    <ShaderErrorBoundary>
+      <ShaderGradientCanvas
+        className="w-full h-full"
+        style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
+        pointerEvents="none"
+        pixelDensity={isMobile ? 1 : 1.35}
+        fov={45}
+        lazyLoad={false}
+      >
+        <ShaderGradient
+          control="props"
+          type="waterPlane"
+          animate={shouldReduceMotion ? 'off' : 'on'}
+          uSpeed={0.18}
+          uStrength={2.1}
+          uDensity={1.3}
+          uFrequency={5.2}
+          uAmplitude={1.1}
+          positionX={-0.1}
+          positionY={0}
+          positionZ={0}
+          rotationX={0}
+          rotationY={10}
+          rotationZ={42}
+          color1="#09132b"
+          color2="#1d4ed8"
+          color3="#38bdf8"
+          reflection={0.18}
+          lightType="3d"
+          brightness={1.1}
+          grain="off"
+          cAzimuthAngle={180}
+          cPolarAngle={92}
+          cDistance={3.4}
+          cameraZoom={1}
+          enableTransition={false}
+          zoomOut={false}
+        />
+      </ShaderGradientCanvas>
+    </ShaderErrorBoundary>
   );
 };

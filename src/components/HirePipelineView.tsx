@@ -36,7 +36,7 @@ export const HirePipelineView: React.FC = () => {
             Students you marked for hiring after reviewing their challenge solutions. Move them through stages below.
           </p>
         </div>
-        <div className="flex items-center space-x-2 text-xs text-slate-700 font-semibold bg-white border border-slate-300 rounded-xl px-4 py-2.5 shadow-sm w-fit">
+        <div className="flex items-center space-x-2 text-xs text-slate-700 font-semibold glass-liquid rounded-xl px-4 py-2.5 w-fit">
           <UserCheck className="w-4 h-4 text-blue-600" />
           <span>{orgHires.length} candidate{orgHires.length !== 1 ? 's' : ''} in pipeline</span>
         </div>

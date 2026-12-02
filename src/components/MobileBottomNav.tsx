@@ -22,7 +22,7 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       id="mobile-bottom-nav"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-2xl"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 glass-liquid border-0 border-t border-slate-200/75 px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around"
     >
       {navItems.map(({ tab, label, icon: Icon, badge }) => {
         const isActive = activeTab === tab;
@@ -33,8 +33,10 @@ export const MobileBottomNav: React.FC = () => {
               setActiveTab(tab);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className={`relative flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all duration-150 ${
-              isActive ? 'text-blue-700 font-bold' : 'text-slate-500 hover:text-slate-800'
+            className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all duration-150 ${
+              isActive
+                ? 'text-blue-700 font-bold bg-blue-50/85 border border-blue-200/70 shadow-sm'
+                : 'text-slate-500 hover:text-slate-800 border border-transparent'
             }`}
           >
             <div className="relative">

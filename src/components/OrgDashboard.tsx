@@ -28,7 +28,7 @@ export const OrgDashboard: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
       {/* Org Stats Card */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="glass-liquid rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center space-x-4">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-slate-200 shadow-sm shrink-0">
             <img src={currentUser.orgLogo || currentUser.avatar} alt={currentUser.orgName} className="w-full h-full object-cover" />
@@ -43,11 +43,11 @@ export const OrgDashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
-          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-slate-50 border border-slate-200 rounded-2xl text-center sm:min-w-[120px]">
+          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-white/75 border border-slate-200/80 rounded-2xl text-center sm:min-w-[120px] shadow-sm">
             <div className="text-[11px] sm:text-xs text-slate-600 font-bold uppercase tracking-wider">Active Challenges</div>
             <div className="text-lg sm:text-xl font-extrabold text-blue-700 mt-0.5">{orgChallenges.length}</div>
           </div>
-          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-slate-50 border border-slate-200 rounded-2xl text-center sm:min-w-[120px]">
+          <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-white/75 border border-slate-200/80 rounded-2xl text-center sm:min-w-[120px] shadow-sm">
             <div className="text-[11px] sm:text-xs text-slate-600 font-bold uppercase tracking-wider">Pending Review</div>
             <div className="text-lg sm:text-xl font-extrabold text-amber-600 mt-0.5">{orgSubmissions.filter(s => s.status === 'Pending Review').length}</div>
           </div>

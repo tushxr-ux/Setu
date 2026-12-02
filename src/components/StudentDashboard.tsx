@@ -123,7 +123,7 @@ export const StudentDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         {/* Profile */}
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-3xl p-6 shadow-card">
+        <div className="lg:col-span-8 glass-liquid rounded-3xl p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="flex items-center space-x-4">
               <img src={currentUser.avatar} alt={currentUser.name}
@@ -166,14 +166,14 @@ export const StudentDashboard: React.FC = () => {
         </div>
 
         {/* Wallet */}
-        <div className="lg:col-span-4 bg-gradient-to-br from-blue-700 to-blue-900 rounded-3xl p-6 text-white shadow-blue-lg flex flex-col justify-between">
+        <div className="lg:col-span-4 relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-900 to-blue-800 border border-sky-400/25 rounded-3xl p-6 text-white shadow-xl shadow-blue-950/20 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-sky-200 font-bold uppercase tracking-wider flex items-center space-x-1.5">
                 <Wallet className="w-4 h-4 text-sky-300" />
                 <span>Solver Wallet</span>
               </span>
-              <span className="text-[10px] bg-white/20 text-white px-2.5 py-0.5 rounded-full font-bold">Instant UPI</span>
+              <span className="text-[10px] bg-white/15 backdrop-blur-md border border-white/25 text-white px-2.5 py-0.5 rounded-full font-bold">Instant UPI</span>
             </div>
             <div className="text-3xl font-black mt-3 font-mono">
               ₹{(currentUser.walletBalance || 0).toLocaleString('en-IN')}
@@ -208,7 +208,7 @@ export const StudentDashboard: React.FC = () => {
               const ch = challenges.find(c => c.id === reg.challengeId);
               if (!ch) return null;
               return (
-                <div key={reg.id} className="bg-white border border-blue-200 rounded-2xl p-4 shadow-card flex items-center justify-between gap-4">
+                <div key={reg.id} className="glass-liquid rounded-2xl p-4 border-blue-200/80 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <span className="badge badge-blue mb-1">Registered · {reg.teamName}</span>
                     <h3 className="text-sm font-bold text-slate-900 line-clamp-1">{ch.title}</h3>
@@ -319,7 +319,7 @@ export const StudentDashboard: React.FC = () => {
 
       {/* Withdraw Modal + Receipt Printer */}
       {isWithdrawOpen && (
-        <div className="modal-overlay" onClick={closeWithdrawModal}>
+        <div data-lenis-prevent className="modal-overlay" onClick={closeWithdrawModal}>
           <div
             className="modal-panel p-5 sm:p-6 max-w-md w-full space-y-4 rounded-3xl max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}

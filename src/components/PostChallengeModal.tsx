@@ -49,7 +49,7 @@ export const PostChallengeModal: React.FC = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={() => setIsPostModalOpen(false)}>
+    <div data-lenis-prevent className="modal-overlay" onClick={() => setIsPostModalOpen(false)}>
       <div className="modal-panel max-w-3xl w-full my-auto sm:my-6 rounded-2xl sm:rounded-3xl" onClick={e => e.stopPropagation()}>
 
         {/* Header */}
@@ -112,7 +112,10 @@ export const PostChallengeModal: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Solution Type</label>
-              <select value={requiresDevType} onChange={e => setRequiresDevType(e.target.value as any)} className="form-select">
+              <select value={requiresDevType} onChange={e => {
+                const v = e.target.value;
+                if (v === 'any' || v === 'web' || v === 'mobile' || v === 'iot') setRequiresDevType(v);
+              }} className="form-select">
                 <option value="any">Any</option>
                 <option value="web">Web App</option>
                 <option value="mobile">Mobile App</option>
@@ -131,7 +134,10 @@ export const PostChallengeModal: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Reward Type</label>
-              <select value={rewardType} onChange={e => setRewardType(e.target.value as any)} className="form-select">
+              <select value={rewardType} onChange={e => {
+                const v = e.target.value;
+                if (v === 'cash' || v === 'certificate' || v === 'hybrid') setRewardType(v);
+              }} className="form-select">
                 <option value="cash">Cash</option>
                 <option value="certificate">Certificate + Recognition</option>
                 <option value="hybrid">Hybrid (Cash + Certificate)</option>
@@ -175,7 +181,10 @@ export const PostChallengeModal: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Location Scope</label>
-              <select value={locationScope} onChange={e => setLocationScope(e.target.value as any)} className="form-select">
+              <select value={locationScope} onChange={e => {
+                const v = e.target.value;
+                if (v === 'National' || v === 'State') setLocationScope(v);
+              }} className="form-select">
                 <option value="National">🌐 National</option>
                 <option value="State">📍 State-specific</option>
               </select>

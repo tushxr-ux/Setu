@@ -50,7 +50,7 @@ export const LeaderboardView: React.FC = () => {
             student.rank === 2 ? 'border-slate-300 ring-1 ring-slate-200 md:order-1' :
             'border-amber-700/30 ring-1 ring-amber-600/15 md:order-3';
           return (
-          <div key={student.name} className={`bg-white border rounded-3xl p-6 flex flex-col items-center text-center shadow-card ${podiumStyle}`}>
+          <div key={student.name} className={`glass-liquid border rounded-3xl p-6 flex flex-col items-center text-center ${podiumStyle}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs mb-3 ${rankStyle(student.rank)}`}>
               #{student.rank}
             </div>

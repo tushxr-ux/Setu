@@ -21,19 +21,50 @@
 
 /* ====================== CARD STYLES ====================== */
 .card {
-  @apply bg-white border border-slate-200 rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200;
+  @apply bg-white/95 border border-slate-200/90 rounded-2xl shadow-card hover:shadow-card-hover hover:border-blue-200/80 hover:-translate-y-0.5 transition-all duration-200;
 }
 
 .card-blue {
-  @apply bg-gradient-to-br from-blue-600 to-blue-800 border border-blue-700/60 rounded-2xl shadow-blue-md;
+  @apply bg-gradient-to-br from-blue-600 to-blue-800 border border-blue-500/40 rounded-2xl shadow-blue-md;
 }
 
-/* ====================== GLASSMORPHISM (light) ====================== */
-.glass-white {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+/* ====================== LIQUID GLASS SURFACES ====================== */
+@layer components {
+  .glass-white {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+  }
+
+  .glass-liquid {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(248, 250, 252, 0.72) 100%);
+    backdrop-filter: blur(20px) saturate(185%);
+    -webkit-backdrop-filter: blur(20px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 0 rgba(148, 163, 184, 0.16),
+      0 12px 32px -12px rgba(15, 23, 42, 0.14),
+      0 4px 12px -4px rgba(29, 78, 216, 0.08);
+  }
+
+  .glass-liquid-dark {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.5) 0%, rgba(15, 34, 80, 0.34) 100%);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 0 rgba(56, 189, 248, 0.14),
+      0 16px 40px -16px rgba(2, 6, 23, 0.65);
+  }
+}
+
+@supports (backdrop-filter: url(#setu-liquid-glass)) {
+  .glass-liquid-refract {
+    backdrop-filter: url(#setu-liquid-glass) saturate(180%) brightness(1.04);
+  }
 }
 
 /* ====================== BUTTON STYLES ====================== */
@@ -92,15 +123,15 @@
 
 /* ====================== ACTIVE TAB INDICATOR ====================== */
 .tab-active {
-  @apply bg-blue-700 text-white shadow-blue-sm;
+  @apply bg-gradient-to-b from-blue-600 to-blue-700 text-white shadow-blue-sm border border-blue-500/40;
 }
 .tab-inactive {
-  @apply text-slate-600 hover:text-blue-700 hover:bg-blue-50;
+  @apply text-slate-600 hover:text-blue-700 hover:bg-white/80 hover:shadow-sm;
 }
 
 /* ====================== FORM INPUTS ====================== */
 .form-input {
-  @apply w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-500 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all font-normal;
+  @apply w-full px-4 py-2.5 bg-white/95 border border-slate-300/90 rounded-xl text-sm text-slate-900 placeholder-slate-500 outline-none focus:ring-2 focus:ring-blue-500/70 focus:border-blue-500 transition-all font-normal shadow-sm;
 }
 
 .form-textarea {
@@ -108,7 +139,7 @@
 }
 
 .form-select {
-  @apply form-input appearance-none bg-white text-slate-800 pr-9 bg-no-repeat;
+  @apply form-input min-w-0 max-w-full overflow-hidden text-ellipsis appearance-none bg-white/95 text-slate-800 pr-8 bg-no-repeat;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 0.75rem center;
   background-size: 1rem 1rem;
@@ -116,11 +147,18 @@
 
 /* ====================== MODAL OVERLAY ====================== */
 .modal-overlay {
-  @apply fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4;
+  @apply fixed inset-0 z-50 overflow-y-auto bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-4;
 }
 
 .modal-panel {
-  @apply relative w-full bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden;
+  @apply relative w-full rounded-3xl overflow-hidden;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.92) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 24px 64px -16px rgba(15, 23, 42, 0.35);
 }
 
 /* ====================== ESCROW BADGE ====================== */

@@ -37,9 +37,9 @@ export const AdminPortal: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar bg-white border border-slate-200 rounded-2xl p-2 shadow-card">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar glass-liquid rounded-2xl p-2">
         {tabs.map(({ key, label, icon: Icon }) => (
-          <button key={key} onClick={() => setActiveSection(key as any)}
+          <button key={key} onClick={() => setActiveSection(key)}
             className={`flex items-center space-x-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
               activeSection === key ? 'bg-blue-700 text-white shadow-blue-sm' : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50'
             }`}>
@@ -59,7 +59,7 @@ export const AdminPortal: React.FC = () => {
               { label: 'Plagiarism Flags', value: flagged.length, color: 'text-red-700', bg: 'bg-red-50', icon: Flag },
               { label: 'Open Disputes', value: openDisputes.length, color: 'text-purple-700', bg: 'bg-purple-50', icon: Scale },
             ].map(({ label, value, color, bg, icon: Icon }) => (
-              <div key={label} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-card">
+              <div key={label} className="glass-liquid rounded-2xl p-5">
                 <div className={`p-2.5 rounded-xl ${bg} w-fit mb-3`}>
                   <Icon className={`w-5 h-5 ${color}`} />
                 </div>
@@ -197,7 +197,10 @@ export const AdminPortal: React.FC = () => {
                 <div className="mt-2 text-xs text-slate-600 bg-amber-50 border border-amber-100 p-3 rounded-xl">{dispute.reason}</div>
                 {dispute.status === 'Open' && (
                   <div className="mt-3 space-y-2">
-                    <select value={resolution} onChange={e => setResolution(e.target.value as any)} className="form-select text-xs">
+                    <select value={resolution} onChange={e => {
+                      const v = e.target.value;
+                      if (v === 'Resolved - Student Paid' || v === 'Resolved - Org Refunded') setResolution(v);
+                    }} className="form-select text-xs">
                       <option value="Resolved - Student Paid">Resolve: Release escrow to student</option>
                       <option value="Resolved - Org Refunded">Resolve: Refund to organisation</option>
                     </select>
