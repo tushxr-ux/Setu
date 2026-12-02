@@ -99,18 +99,6 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full glass-liquid border-0 border-b border-slate-200/75">
-      {/* Inline SVG refractive filter used progressively by Chromium on .glass-liquid-refract */}
-      <svg className="pointer-events-none fixed h-0 w-0 opacity-0" aria-hidden="true">
-        <defs>
-          <filter id="setu-liquid-glass" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.014 0.014" numOctaves="2" seed="9" result="noise" />
-            <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
-            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="frosted" />
-            <feDisplacementMap in="frosted" in2="smoothNoise" scale="8" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </defs>
-      </svg>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         {/* Left: Brand */}
         <button

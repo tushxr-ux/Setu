@@ -1,24 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { ReactLenis, type LenisRef } from 'lenis/react';
+import { ReactLenis, useLenis, type LenisRef } from 'lenis/react';
 import 'lenis/dist/lenis.css';
 import { useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { HeroBanner } from './components/HeroBanner';
 import { ChallengeCard } from './components/ChallengeCard';
-import { ChallengeDetailModal } from './components/ChallengeDetailModal';
-import { ChallengeApplyView } from './components/ChallengeApplyView';
-import { PostChallengeModal } from './components/PostChallengeModal';
-import { StudentDashboard } from './components/StudentDashboard';
-import { OrgDashboard } from './components/OrgDashboard';
-import { LeaderboardView } from './components/LeaderboardView';
-import { HirePipelineView } from './components/HirePipelineView';
-import { AdminPortal } from './components/AdminPortal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { VantaBackdrop } from './components/3d/VantaBackdrop';
 import { AmbientBackground } from './components/AmbientBackground';
+
+const ChallengeDetailModal = lazy(() =>
+  import('./components/ChallengeDetailModal').then((m) => ({ default: m.ChallengeDetailModal }))
+);
+const ChallengeApplyView = lazy(() =>
+  import('./components/ChallengeApplyView').then((m) => ({ default: m.ChallengeApplyView }))
+);
+const PostChallengeModal = lazy(() =>
+  import('./components/PostChallengeModal').then((m) => ({ default: m.PostChallengeModal }))
+);
+const StudentDashboard = lazy(() =>
+  import('./components/StudentDashboard').then((m) => ({ default: m.StudentDashboard }))
+);
+const OrgDashboard = lazy(() =>
+  import('./components/OrgDashboard').then((m) => ({ default: m.OrgDashboard }))
+);
+const LeaderboardView = lazy(() =>
+  import('./components/LeaderboardView').then((m) => ({ default: m.LeaderboardView }))
+);
+const HirePipelineView = lazy(() =>
+  import('./components/HirePipelineView').then((m) => ({ default: m.HirePipelineView }))
+);
+const AdminPortal = lazy(() =>
+  import('./components/AdminPortal').then((m) => ({ default: m.AdminPortal }))
+);
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 import {
@@ -87,6 +104,10 @@ export default function App() {
   const lenisRef = useRef<LenisRef>(null);
   const appScopeRef = useRef<HTMLDivElement>(null);
 
+  useLenis(() => {
+    ScrollTrigger.update();
+  });
+
   useEffect(() => {
     const update = (time: number) => {
       lenisRef.current?.lenis?.raf(time * 1000);
@@ -94,11 +115,7 @@ export default function App() {
     gsap.ticker.add(update);
     gsap.ticker.lagSmoothing(0);
 
-    const lenis = lenisRef.current?.lenis;
-    lenis?.on('scroll', ScrollTrigger.update);
-
     return () => {
-      lenis?.off('scroll', ScrollTrigger.update);
       gsap.ticker.remove(update);
     };
   }, []);
@@ -123,37 +140,56 @@ export default function App() {
           clearProps: 'transform,opacity,visibility',
           scrollTrigger: {
             trigger: '[data-explore-heading]',
-            start: 'top 90%',
+            start: 'top 95%',
             once: true,
           },
         });
 
-        gsap.from('[data-how-connector]', {
-          scaleX: 0,
-          transformOrigin: 'left center',
-          duration: 0.85,
-          ease: 'power2.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: '[data-how-section]',
-            start: 'top 82%',
-            once: true,
-          },
-        });
+        const howSection = document.querySelector('[data-how-section]');
+        if (howSection) {
+          gsap.set('[data-how-step]', { y: 20, autoAlpha: 0 });
 
-        gsap.from('[data-how-step]', {
-          y: 26,
-          autoAlpha: 0,
-          duration: 0.65,
-          stagger: 0.12,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-          scrollTrigger: {
-            trigger: '[data-how-section]',
-            start: 'top 82%',
-            once: true,
-          },
-        });
+          let played = false;
+          const playHowReveal = () => {
+            if (played) return;
+            played = true;
+            gsap.to('[data-how-step]', {
+              y: 0,
+              autoAlpha: 1,
+              duration: 0.35,
+              stagger: 0.06,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity,visibility',
+            });
+          };
+
+          const io = new IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) {
+                playHowReveal();
+                io.disconnect();
+              }
+            },
+            { rootMargin: '240px', threshold: 0 }
+          );
+          io.observe(howSection);
+
+          const checkInView = () => {
+            const rect = howSection.getBoundingClientRect();
+            if (rect.top < window.innerHeight + 240 && rect.bottom > 0) {
+              playHowReveal();
+              io.disconnect();
+              window.removeEventListener('scroll', checkInView);
+            }
+          };
+          checkInView();
+          window.addEventListener('scroll', checkInView, { passive: true });
+
+          return () => {
+            io.disconnect();
+            window.removeEventListener('scroll', checkInView);
+          };
+        }
       });
 
       return () => mm.revert();
@@ -180,8 +216,11 @@ export default function App() {
       ref={lenisRef}
       options={{
         autoRaf: false,
-        lerp: 0.09,
+        lerp: 0.055,
+        wheelMultiplier: 1.15,
         smoothWheel: true,
+        syncTouch: true,
+        syncTouchLerp: 0.07,
         anchors: true,
         stopInertiaOnNavigate: true,
         respectReducedMotion: true,
@@ -262,13 +301,8 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Connected 3-Step Glass Pipeline */}
+                {/* 3-Step Glass Pipeline */}
                 <div className="relative grid grid-cols-1 md:grid-cols-3 gap-5">
-                  <div
-                    data-how-connector
-                    aria-hidden="true"
-                    className="hidden md:block absolute top-11 inset-x-16 h-px bg-gradient-to-r from-sky-400/20 via-sky-300/60 to-sky-400/20"
-                  />
                   {[
                     {
                       step: '01',
@@ -373,17 +407,27 @@ export default function App() {
         </div>
       )}
 
-        {activeTab === 'student-dash' && role === 'student' && <StudentDashboard />}
-        {activeTab === 'org-dashboard' && (role === 'company' || role === 'government') && <OrgDashboard />}
-        {activeTab === 'leaderboard' && <LeaderboardView />}
-        {activeTab === 'hire-pipeline' && (role === 'company' || role === 'government') && <HirePipelineView />}
-        {activeTab === 'admin-portal' && role === 'admin' && <AdminPortal />}
-        {activeTab === 'apply' && applyingChallenge && (
-          <ChallengeApplyView
-            challenge={applyingChallenge}
-            onBack={() => setActiveTab('explore')}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 flex justify-center">
+              <div className="glass-liquid rounded-2xl px-6 py-3 text-xs font-bold text-slate-600">
+                Loading view...
+              </div>
+            </div>
+          }
+        >
+          {activeTab === 'student-dash' && role === 'student' && <StudentDashboard />}
+          {activeTab === 'org-dashboard' && (role === 'company' || role === 'government') && <OrgDashboard />}
+          {activeTab === 'leaderboard' && <LeaderboardView />}
+          {activeTab === 'hire-pipeline' && (role === 'company' || role === 'government') && <HirePipelineView />}
+          {activeTab === 'admin-portal' && role === 'admin' && <AdminPortal />}
+          {activeTab === 'apply' && applyingChallenge && (
+            <ChallengeApplyView
+              challenge={applyingChallenge}
+              onBack={() => setActiveTab('explore')}
+            />
+          )}
+        </Suspense>
 
         {/* Architectural Dark Glass Footer */}
         <footer className="relative mt-20 overflow-hidden bg-slate-950 text-slate-200 border-t border-slate-800/80">
@@ -489,14 +533,16 @@ export default function App() {
         </div>
 
         {/* Modals */}
-        {isPostModalOpen && <PostChallengeModal />}
+        <Suspense fallback={null}>
+          {isPostModalOpen && <PostChallengeModal />}
 
-        {selectedChallenge && (
-          <ChallengeDetailModal
-            challenge={selectedChallenge}
-            onClose={() => setSelectedChallenge(null)}
-          />
-        )}
+          {selectedChallenge && (
+            <ChallengeDetailModal
+              challenge={selectedChallenge}
+              onClose={() => setSelectedChallenge(null)}
+            />
+          )}
+        </Suspense>
 
         {/* Toast Notification */}
         {toastMessage && (

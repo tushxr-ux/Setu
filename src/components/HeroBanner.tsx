@@ -122,9 +122,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
             {/* Right Column: Interactive Liquid-Metal Brand Emblem Crest */}
             <div data-hero-showcase className="mt-8 lg:mt-0 lg:col-span-5 max-w-md mx-auto lg:max-w-none w-full">
-              <div className="relative rounded-3xl glass-liquid-dark glass-liquid-refract p-5 sm:p-6 overflow-hidden">
+              <div className="relative rounded-3xl glass-liquid-dark glass-liquid-refract p-4 sm:p-5 overflow-hidden">
                 <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/70 to-transparent" />
-                <div className="flex items-center justify-between text-[11px] font-semibold text-blue-100/85 mb-3">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-blue-100/85 mb-2.5">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     Escrow Protocol Active
@@ -134,13 +134,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                   </span>
                 </div>
 
-                <div className="relative rounded-2xl bg-gradient-to-b from-slate-900/50 to-blue-950/40 border border-white/10 px-4 py-3 flex flex-col items-center">
+                <div className="relative rounded-2xl bg-gradient-to-b from-slate-900/50 to-blue-950/40 border border-white/10 px-2.5 py-3 flex flex-col items-center">
                   <LiquidLogo
                     src={setuLogoSrc}
                     alt="Setu — Bridging Problems to Solutions"
-                    className="w-full h-24 sm:h-28 lg:h-32"
+                    className="w-full h-36 sm:h-44 lg:h-52"
                   />
-                  <p className="text-[11px] sm:text-xs text-sky-100/80 font-medium tracking-wide text-center mt-1">
+                  <p className="text-[11px] sm:text-xs text-sky-100/85 font-medium tracking-wide text-center mt-1.5">
                     Bridging Problems to Solutions
                   </p>
                 </div>

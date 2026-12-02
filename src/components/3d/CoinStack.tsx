@@ -1,121 +1,150 @@
 import React, { useEffect, useRef } from 'react';
-import * as THREE from 'three';
+import { useReducedMotion } from 'motion/react';
 
 interface CoinStackProps {
   amount: number;
   hovered?: boolean;
 }
 
-const SIZE = 96;
-const MAX_COINS = 6;
-const BASE_ANGLE = 0.4;
+const SIZE = 72; // 2x retina buffer for w-9 h-9 (36px) CSS display
+const restingSpriteCache = new Map<number, HTMLCanvasElement>();
 
-interface SharedCoinRig {
-  renderer: THREE.WebGLRenderer;
-  scene: THREE.Scene;
-  camera: THREE.PerspectiveCamera;
-  group: THREE.Group;
-  coins: THREE.Group[];
+function getCoinCount(amount: number): number {
+  if (amount >= 100000) return 6;
+  if (amount >= 75000) return 5;
+  if (amount >= 50000) return 4;
+  if (amount >= 25000) return 3;
+  if (amount >= 10000) return 2;
+  return 1;
 }
 
-let sharedRig: SharedCoinRig | null = null;
-let webglUnavailable = false;
-
-function getSharedRig(): SharedCoinRig | null {
-  if (sharedRig || webglUnavailable) return sharedRig;
-  try {
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setSize(SIZE, SIZE, false);
-    renderer.setPixelRatio(1);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
-    camera.position.set(0, 1.45, 3.6);
-    camera.lookAt(0, 0.35, 0);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
-    const key = new THREE.DirectionalLight(0xfffbeb, 2.2);
-    key.position.set(3, 5, 4);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight(0x93c5fd, 0.9);
-    rim.position.set(-3, 1.5, -2);
-    scene.add(rim);
-
-    const group = new THREE.Group();
-    const outerGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.14, 28);
-    const innerGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.16, 24);
-    const outerMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.78, roughness: 0.24 });
-    const innerMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.65, roughness: 0.3 });
-
-    const coins: THREE.Group[] = [];
-    for (let i = 0; i < MAX_COINS; i++) {
-      const coin = new THREE.Group();
-      coin.add(new THREE.Mesh(outerGeo, outerMat));
-      coin.add(new THREE.Mesh(innerGeo, innerMat));
-      coin.position.set(i % 2 === 0 ? 0.04 : -0.04, i * 0.17, (i % 3 - 1) * 0.03);
-      group.add(coin);
-      coins.push(coin);
-    }
-    scene.add(group);
-
-    sharedRig = { renderer, scene, camera, group, coins };
-    return sharedRig;
-  } catch {
-    webglUnavailable = true;
-    return null;
-  }
-}
-
-export function getCoinCount(amount: number): number {
-  return Math.min(MAX_COINS, Math.max(1, Math.ceil((amount - 5000) / 8500)));
-}
-
-function drawFallbackStack(ctx: CanvasRenderingContext2D, count: number) {
+function drawCoinStack2D(
+  ctx: CanvasRenderingContext2D,
+  count: number,
+  liftRatio: number,
+  shimmerPhase: number
+): void {
   ctx.clearRect(0, 0, SIZE, SIZE);
+
+  const rx = 20;
+  const ry = 7.4;
+  const edgeHeight = 5.4;
+  const stepY = 5.6 + liftRatio * 1.4;
+  const baseCx = SIZE * 0.5;
+  const baseCy = SIZE - 13;
+
+  // Ground contact shadow under stack
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(baseCx, baseCy + edgeHeight + 2, rx * 0.94, ry * 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
   for (let i = 0; i < count; i++) {
-    const y = 74 - i * 10;
-    const x = 48 + (i % 2 === 0 ? 2 : -2);
-    ctx.fillStyle = '#d97706';
+    const jitterX = (i % 2 === 0 ? -1 : 1) * 0.9;
+    const bob = i === count - 1 ? liftRatio * 1.8 : 0;
+    const cx = baseCx + jitterX;
+    const cy = baseCy - i * stepY - bob;
+
+    // Coin cylindrical edge
+    const edgeGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+    edgeGrad.addColorStop(0, '#92400e');
+    edgeGrad.addColorStop(0.28, '#f59e0b');
+    edgeGrad.addColorStop(0.55, '#d97706');
+    edgeGrad.addColorStop(0.85, '#b45309');
+    edgeGrad.addColorStop(1, '#78350f');
+
     ctx.beginPath();
-    ctx.ellipse(x, y + 4, 24, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + edgeHeight, rx, ry, 0, 0, Math.PI, false);
+    ctx.lineTo(cx - rx, cy);
+    ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fillStyle = edgeGrad;
     ctx.fill();
-    ctx.fillStyle = '#fbbf24';
+
+    // Subtle milled edge ridges
+    ctx.strokeStyle = 'rgba(120, 53, 15, 0.35)';
+    ctx.lineWidth = 0.8;
+    for (let t = -3; t <= 3; t++) {
+      const tx = cx + t * 5;
+      const dy = Math.sqrt(Math.max(0, 1 - Math.pow((tx - cx) / rx, 2))) * ry;
+      ctx.beginPath();
+      ctx.moveTo(tx, cy + dy * 0.85);
+      ctx.lineTo(tx, cy + dy * 0.85 + edgeHeight - 0.8);
+      ctx.stroke();
+    }
+
+    // Top metallic coin face
+    const faceGrad = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry);
+    faceGrad.addColorStop(0, '#fef08a');
+    faceGrad.addColorStop(0.45, '#facc15');
+    faceGrad.addColorStop(1, '#d97706');
+
     ctx.beginPath();
-    ctx.ellipse(x, y, 24, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = faceGrad;
     ctx.fill();
+
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.85)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Inner stamped bezel ring on top face
+    if (i === count - 1) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.72, ry * 0.7, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(146, 64, 14, 0.42)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // Dynamic diagonal specular gleam when hovered
+      if (shimmerPhase > 0) {
+        const sx = cx + Math.sin(shimmerPhase * 3.2) * rx * 0.45;
+        const gleam = ctx.createRadialGradient(sx, cy - 1, 0, sx, cy - 1, rx * 0.55);
+        gleam.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        gleam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = gleam;
+        ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+        ctx.restore();
+      }
+    }
   }
 }
 
-function renderToCanvas(target: HTMLCanvasElement, count: number, angle: number, lift: number) {
-  const ctx = target.getContext('2d');
-  if (!ctx) return;
-  const rig = getSharedRig();
-  if (!rig) {
-    drawFallbackStack(ctx, count);
-    return;
-  }
+function getRestingSprite(count: number): HTMLCanvasElement {
+  const cached = restingSpriteCache.get(count);
+  if (cached) return cached;
 
-  for (let i = 0; i < rig.coins.length; i++) {
-    rig.coins[i].visible = i < count;
+  const sprite = document.createElement('canvas');
+  sprite.width = SIZE;
+  sprite.height = SIZE;
+  const sCtx = sprite.getContext('2d');
+  if (sCtx) {
+    drawCoinStack2D(sCtx, count, 0, 0);
   }
-  rig.group.rotation.y = angle;
-  rig.group.position.y = lift - (count - 1) * 0.05;
-  rig.renderer.render(rig.scene, rig.camera);
-
-  ctx.clearRect(0, 0, SIZE, SIZE);
-  ctx.drawImage(rig.renderer.domElement, 0, 0);
+  restingSpriteCache.set(count, sprite);
+  return sprite;
 }
 
 export const CoinStack: React.FC<CoinStackProps> = ({ amount, hovered = false }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const count = getCoinCount(amount);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    if (!hovered) {
-      renderToCanvas(canvas, count, BASE_ANGLE, 0);
+    if (!hovered || shouldReduceMotion) {
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      ctx.drawImage(getRestingSprite(count), 0, 0);
       return;
     }
 
@@ -123,12 +152,13 @@ export const CoinStack: React.FC<CoinStackProps> = ({ amount, hovered = false })
     const start = performance.now();
     const tick = (now: number) => {
       const elapsed = (now - start) / 1000;
-      renderToCanvas(canvas, count, BASE_ANGLE + elapsed * 1.8, Math.sin(elapsed * 4) * 0.05);
+      const liftRatio = 0.5 + 0.5 * Math.sin(elapsed * 4.5);
+      drawCoinStack2D(ctx, count, liftRatio, elapsed + 0.4);
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [count, hovered]);
+  }, [count, hovered, shouldReduceMotion]);
 
   return (
     <canvas

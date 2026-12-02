@@ -18,9 +18,9 @@ interface ProcessedLogoData {
   aspectRatio: number;
 }
 
-const MAX_PROCESS_SIZE = 260;
+const MAX_PROCESS_SIZE = 320;
 const PADDING_PX = 8;
-const POISSON_ITERATIONS = 180;
+const POISSON_ITERATIONS = 90;
 const logoCache = new Map<string, Promise<ProcessedLogoData>>();
 
 const VERTEX_SHADER = `#version 300 es
@@ -36,7 +36,7 @@ void main() {
 `;
 
 const FRAGMENT_SHADER = `#version 300 es
-precision highp float;
+precision mediump float;
 
 in vec2 vUv;
 out vec4 fragColor;
@@ -85,7 +85,7 @@ float snoise(vec2 v) {
 }
 
 vec2 toLogoUv(vec2 uv) {
-  vec2 centered = (uv - 0.5) * 1.1;
+  vec2 centered = (uv - 0.5) * 1.03;
   if (u_ratio > u_img_ratio) {
     centered.x *= u_ratio / u_img_ratio;
   } else {
@@ -185,8 +185,8 @@ void main() {
   color += vec3(0.55, 0.82, 1.0) * (bevelHighlight + max(fresnel, 0.0) * 0.45);
   color = clamp(color, 0.0, 1.0);
 
-  float finalAlpha = smoothstep(0.08, 0.75, alphaMask);
-  fragColor = vec4(color, finalAlpha);
+  float finalAlpha = smoothstep(0.18, 0.55, alphaMask);
+  fragColor = vec4(color * finalAlpha, finalAlpha);
 }
 `;
 
@@ -201,8 +201,9 @@ function processLogoImage(src: string): Promise<ProcessedLogoData> {
     img.decoding = 'async';
 
     img.onload = () => {
-      try {
-        const rawW = img.naturalWidth || 200;
+      window.setTimeout(() => {
+        try {
+          const rawW = img.naturalWidth || 200;
         const rawH = img.naturalHeight || 80;
         const scale = Math.min(1, MAX_PROCESS_SIZE / Math.max(rawW, rawH));
         const drawW = Math.max(16, Math.round(rawW * scale));
@@ -244,9 +245,11 @@ function processLogoImage(src: string): Promise<ProcessedLogoData> {
         }
 
         const boundaryMask = new Uint8Array(total);
+        const interiorList: number[] = [];
         for (let y = 1; y < height - 1; y++) {
+          const rowOffset = y * width;
           for (let x = 1; x < width - 1; x++) {
-            const idx = y * width + x;
+            const idx = rowOffset + x;
             if (shapeMask[idx] === 1) {
               if (
                 shapeMask[idx - 1] === 0 ||
@@ -255,36 +258,34 @@ function processLogoImage(src: string): Promise<ProcessedLogoData> {
                 shapeMask[idx + width] === 0
               ) {
                 boundaryMask[idx] = 1;
+              } else {
+                interiorList.push(idx);
               }
             }
           }
         }
 
+        const interiorIndices = Int32Array.from(interiorList);
+        const interiorCount = interiorIndices.length;
         let u = new Float32Array(total);
         let uNext = new Float32Array(total);
-        const sourceTerm = 0.014;
+        const sourceTerm = 0.022;
         let maxU = 0.0001;
 
         for (let iter = 0; iter < POISSON_ITERATIONS; iter++) {
-          for (let y = 1; y < height - 1; y++) {
-            const rowOffset = y * width;
-            for (let x = 1; x < width - 1; x++) {
-              const idx = rowOffset + x;
-              if (shapeMask[idx] === 0 || boundaryMask[idx] === 1) {
-                uNext[idx] = 0;
-                continue;
-              }
-              const nextVal =
-                0.25 *
-                (u[idx - 1] +
-                  u[idx + 1] +
-                  u[idx - width] +
-                  u[idx + width] +
-                  sourceTerm);
-              uNext[idx] = nextVal;
-              if (iter === POISSON_ITERATIONS - 1 && nextVal > maxU) {
-                maxU = nextVal;
-              }
+          const isLast = iter === POISSON_ITERATIONS - 1;
+          for (let k = 0; k < interiorCount; k++) {
+            const idx = interiorIndices[k];
+            const nextVal =
+              0.25 *
+              (u[idx - 1] +
+                u[idx + 1] +
+                u[idx - width] +
+                u[idx + width] +
+                sourceTerm);
+            uNext[idx] = nextVal;
+            if (isLast && nextVal > maxU) {
+              maxU = nextVal;
             }
           }
           const swap = u;
@@ -320,6 +321,7 @@ function processLogoImage(src: string): Promise<ProcessedLogoData> {
       } catch (err) {
         reject(err);
       }
+      }, 0);
     };
 
     img.onerror = () => {
@@ -372,35 +374,45 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
   useEffect(() => {
     let cancelled = false;
     let rafId: number | null = null;
+    let disposeGl: (() => void) | null = null;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: false,
-    });
+    const logoPromise = processLogoImage(src);
 
-    if (!gl) {
-      setFallback(true);
-      return;
-    }
+    // Defer WebGL2 context/shader setup 1 frame so first paint and navigation stay instant
+    const initRaf = requestAnimationFrame(() => {
+      if (cancelled) return;
 
-    const vert = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-    const frag = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    const program = gl.createProgram();
+      const gl = canvas.getContext('webgl2', {
+        alpha: true,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        premultipliedAlpha: true,
+        powerPreference: 'low-power',
+      });
 
-    if (!vert || !frag || !program) {
-      if (vert) gl.deleteShader(vert);
-      if (frag) gl.deleteShader(frag);
-      if (program) gl.deleteProgram(program);
-      setFallback(true);
-      return;
-    }
+      if (!gl) {
+        setFallback(true);
+        return;
+      }
 
-    gl.attachShader(program, vert);
-    gl.attachShader(program, frag);
+      const vert = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+      const frag = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+      const program = gl.createProgram();
+
+      if (!vert || !frag || !program) {
+        if (vert) gl.deleteShader(vert);
+        if (frag) gl.deleteShader(frag);
+        if (program) gl.deleteProgram(program);
+        setFallback(true);
+        return;
+      }
+
+      gl.attachShader(program, vert);
+      gl.attachShader(program, frag);
     gl.linkProgram(program);
     gl.deleteShader(vert);
     gl.deleteShader(frag);
@@ -446,19 +458,23 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
     const uPointer = gl.getUniformLocation(program, 'u_pointer');
 
     let imgRatio = 2.4;
+    let cachedRatio = 2.4;
+    let isInView = true;
 
-    const syncCanvasSize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const syncCanvasSize = () => {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const targetW = Math.max(2, Math.round(rect.width * dpr));
       const targetH = Math.max(2, Math.round(rect.height * dpr));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
       }
+      cachedRatio = canvas.width / Math.max(1, canvas.height);
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
+    syncCanvasSize();
     const resizeObserver = new ResizeObserver(() => {
       syncCanvasSize();
       if (shouldReduceMotion && !cancelled) {
@@ -467,13 +483,19 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
     });
     resizeObserver.observe(canvas);
 
+    const viewObserver = new IntersectionObserver(
+      (entries) => {
+        isInView = entries.some((entry) => entry.isIntersecting);
+      },
+      { rootMargin: '120px' }
+    );
+    viewObserver.observe(canvas);
+
     let lastTimestamp = performance.now();
+    let lastRenderTimestamp = 0;
     let totalTime = 1600;
 
     const renderFrame = (timeMs: number) => {
-      syncCanvasSize();
-      const ratio = canvas.width / Math.max(1, canvas.height);
-
       pointerCurrentRef.current.x +=
         (pointerTargetRef.current.x - pointerCurrentRef.current.x) * 0.08;
       pointerCurrentRef.current.y +=
@@ -481,7 +503,7 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
 
       gl.useProgram(program);
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
@@ -490,7 +512,7 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
 
       if (uImage) gl.uniform1i(uImage, 0);
       if (uTime) gl.uniform1f(uTime, timeMs);
-      if (uRatio) gl.uniform1f(uRatio, ratio);
+      if (uRatio) gl.uniform1f(uRatio, cachedRatio);
       if (uImgRatio) gl.uniform1f(uImgRatio, imgRatio);
       if (uPatternScale) gl.uniform1f(uPatternScale, patternScale);
       if (uRefraction) gl.uniform1f(uRefraction, refraction);
@@ -506,14 +528,19 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
 
     const tick = (now: number) => {
       if (cancelled) return;
-      const dt = Math.min(50, now - lastTimestamp);
-      lastTimestamp = now;
-      totalTime += dt * speed;
-      renderFrame(totalTime);
+      if (isInView && !document.hidden && now - lastRenderTimestamp >= 45) {
+        lastRenderTimestamp = now;
+        const dt = Math.min(50, now - lastTimestamp);
+        lastTimestamp = now;
+        totalTime += dt * speed;
+        renderFrame(totalTime);
+      } else if (!isInView || document.hidden) {
+        lastTimestamp = now;
+      }
       rafId = requestAnimationFrame(tick);
     };
 
-    processLogoImage(src)
+    logoPromise
       .then((processed) => {
         if (cancelled) return;
         imgRatio = processed.aspectRatio;
@@ -546,13 +573,20 @@ export const LiquidLogo: React.FC<LiquidLogoProps> = ({
         if (!cancelled) setFallback(true);
       });
 
+      disposeGl = () => {
+        resizeObserver.disconnect();
+        viewObserver.disconnect();
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        gl.deleteTexture(texture);
+        gl.deleteBuffer(vertexBuffer);
+        gl.deleteProgram(program);
+      };
+    });
+
     return () => {
       cancelled = true;
-      resizeObserver.disconnect();
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      gl.deleteTexture(texture);
-      gl.deleteBuffer(vertexBuffer);
-      gl.deleteProgram(program);
+      cancelAnimationFrame(initRaf);
+      disposeGl?.();
     };
   }, [src, speed, liquid, patternScale, edge, refraction, patternBlur, shouldReduceMotion]);
 
